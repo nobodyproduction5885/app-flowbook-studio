@@ -1,0 +1,297 @@
+{
+  "createdAt": "2026-08-24T00:00:00.000Z",
+  "formatVersion": 2,
+  "id": "project_example_accounts_payable",
+  "kind": "flowbook-project",
+  "name": "Accounts Payable Review Example",
+  "queries": [
+    {
+      "currentSnapshotId": "snapshot_open_invoice_review_v1",
+      "flowText": "from \"source_ap_aging\"\n|> cast(\"invoice_amount\", \"number\")\n|> cast(\"amount_paid\", \"number\")\n|> cast(\"invoice_date\", \"date\")\n|> cast(\"due_date\", \"date\")\n|> derive(\"open_amount\", \"[invoice_amount] - [amount_paid]\")\n|> filter(\"[open_amount] != 0\")\n|> sort(\"due_date\", \"asc\")\n|> key([\"invoice_id\"])\n|> validate_not_null(\"vendor_id\")\n|> validate_unique([\"invoice_id\"])",
+      "id": "query_open_invoice_review",
+      "lastRefreshAt": "2026-08-24T00:00:00.000Z",
+      "lastRefreshStatus": "success",
+      "name": "Open Invoice Review",
+      "snapshots": [
+        {
+          "columns": [
+            "invoice_id",
+            "vendor_id",
+            "vendor_name",
+            "invoice_date",
+            "due_date",
+            "invoice_amount",
+            "amount_paid",
+            "department",
+            "owner",
+            "open_amount",
+            "age_days",
+            "aging_status"
+          ],
+          "createdAt": "2026-08-24T00:00:00.000Z",
+          "diagnostics": [],
+          "fingerprint": "e4638792e3fd1fdb2bf69d0aa42f22769fba9e1176effa8d653988ce705004da",
+          "id": "snapshot_open_invoice_review_v1",
+          "keyValidation": {
+            "duplicateKeys": [],
+            "duplicateRows": 0,
+            "message": "23 stable keys validated.",
+            "missingKeyRows": 0,
+            "valid": true
+          },
+          "metrics": [],
+          "reconciliation": {
+            "matched": 0,
+            "newRows": 23,
+            "orphaned": 0,
+            "recovered": 0
+          },
+          "refreshDate": "2026-08-22T12:00:00.000Z",
+          "rowCount": 3,
+          "rows": [
+            {
+              "__source_row": 2,
+              "age_days": 102,
+              "aging_status": "Critical",
+              "amount_paid": 2840.5,
+              "department": "Operations",
+              "due_date": "2026-05-12",
+              "invoice_amount": 12840.5,
+              "invoice_date": "2026-04-12",
+              "invoice_id": "INV-24001",
+              "open_amount": 10000,
+              "owner": "M. Lee",
+              "vendor_id": "V-100",
+              "vendor_name": "Northstar Industrial"
+            },
+            {
+              "__source_row": 3,
+              "age_days": 82,
+              "aging_status": "Review",
+              "amount_paid": 0,
+              "department": "Logistics",
+              "due_date": "2026-06-01",
+              "invoice_amount": 4932.18,
+              "invoice_date": "2026-05-02",
+              "invoice_id": "INV-24002",
+              "open_amount": 4932.18,
+              "owner": "D. Patel",
+              "vendor_id": "V-104",
+              "vendor_name": "Redwood Freight"
+            },
+            {
+              "__source_row": 5,
+              "age_days": 59,
+              "aging_status": "Monitor",
+              "amount_paid": 10000,
+              "department": "Operations",
+              "due_date": "2026-06-24",
+              "invoice_amount": 22650,
+              "invoice_date": "2026-05-25",
+              "invoice_id": "INV-24004",
+              "open_amount": 12650,
+              "owner": "M. Lee",
+              "vendor_id": "V-100",
+              "vendor_name": "Northstar Industrial"
+            }
+          ],
+          "sourceFingerprint": "c090358d33bfec10d3b4e518ed7192e37599906d0ac350490258e11de2d6c194",
+          "sourceId": "source_ap_aging",
+          "validations": []
+        }
+      ],
+      "sourceId": "source_ap_aging",
+      "table": {
+        "calculatedColumns": [
+          {
+            "formula": "DAYS(REFRESH_DATE(), [due_date])",
+            "id": "calc_age_days",
+            "name": "age_days",
+            "type": "number"
+          },
+          {
+            "formula": "IF([age_days] > 90, \"Critical\", IF([age_days] > 60, \"Review\", IF([age_days] > 30, \"Monitor\", \"Current\")))",
+            "id": "calc_status",
+            "name": "aging_status",
+            "type": "text"
+          }
+        ],
+        "keyColumns": [
+          "invoice_id"
+        ],
+        "orphans": {},
+        "overlayColumns": [
+          {
+            "defaultValue": false,
+            "id": "overlay_approved",
+            "name": "approved",
+            "type": "boolean"
+          },
+          {
+            "defaultValue": null,
+            "id": "overlay_note",
+            "name": "reviewer_note",
+            "type": "text"
+          }
+        ],
+        "overlays": {}
+      }
+    }
+  ],
+  "refreshRuns": [
+    {
+      "completedAt": "2026-08-24T00:00:00.000Z",
+      "diagnostics": [],
+      "id": "refresh_open_invoice_review_v1",
+      "queryId": "query_open_invoice_review",
+      "queryName": "Open Invoice Review",
+      "reconciliation": {
+        "matched": 0,
+        "newRows": 23,
+        "orphaned": 0,
+        "recovered": 0
+      },
+      "rowsRead": 4,
+      "rowsWritten": 3,
+      "sourceId": "source_ap_aging",
+      "startedAt": "2026-08-24T00:00:00.000Z",
+      "status": "success"
+    }
+  ],
+  "reports": [],
+  "revision": 1,
+  "settings": {
+    "autoBackup": true,
+    "backupLimit": 20,
+    "deterministicRefreshDate": null,
+    "pageSize": 50,
+    "safeCsvExport": true,
+    "snapshotLimit": 10
+  },
+  "sources": [
+    {
+      "batch": null,
+      "columns": [
+        "invoice_id",
+        "vendor_id",
+        "vendor_name",
+        "invoice_date",
+        "due_date",
+        "invoice_amount",
+        "amount_paid",
+        "department",
+        "owner"
+      ],
+      "fileName": "ap-aging-sample.csv",
+      "fingerprint": "c090358d33bfec10d3b4e518ed7192e37599906d0ac350490258e11de2d6c194",
+      "format": "csv",
+      "id": "source_ap_aging",
+      "importedAt": "2026-08-24T00:00:00.000Z",
+      "name": "AP Aging Export",
+      "parts": [],
+      "profile": {
+        "delimiter": null,
+        "hasHeader": true,
+        "includeSourceColumns": true,
+        "schemaPolicy": "union",
+        "sheet": null,
+        "skipRows": 0
+      },
+      "rowCount": 4,
+      "rows": [
+        {
+          "amount_paid": 2840.5,
+          "department": "Operations",
+          "due_date": "2026-05-12",
+          "invoice_amount": 12840.5,
+          "invoice_date": "2026-04-12",
+          "invoice_id": "INV-24001",
+          "owner": "M. Lee",
+          "vendor_id": "V-100",
+          "vendor_name": "Northstar Industrial"
+        },
+        {
+          "amount_paid": 0,
+          "department": "Logistics",
+          "due_date": "2026-06-01",
+          "invoice_amount": 4932.18,
+          "invoice_date": "2026-05-02",
+          "invoice_id": "INV-24002",
+          "owner": "D. Patel",
+          "vendor_id": "V-104",
+          "vendor_name": "Redwood Freight"
+        },
+        {
+          "amount_paid": 1875,
+          "department": "Safety",
+          "due_date": "2026-06-18",
+          "invoice_amount": 1875,
+          "invoice_date": "2026-05-19",
+          "invoice_id": "INV-24003",
+          "owner": "R. Smith",
+          "vendor_id": "V-111",
+          "vendor_name": "Apex Safety Supply"
+        },
+        {
+          "amount_paid": 10000,
+          "department": "Operations",
+          "due_date": "2026-06-24",
+          "invoice_amount": 22650,
+          "invoice_date": "2026-05-25",
+          "invoice_id": "INV-24004",
+          "owner": "M. Lee",
+          "vendor_id": "V-100",
+          "vendor_name": "Northstar Industrial"
+        }
+      ],
+      "schema": [
+        {
+          "name": "invoice_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "vendor_id",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "vendor_name",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "invoice_date",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "due_date",
+          "nullable": false,
+          "type": "date"
+        },
+        {
+          "name": "invoice_amount",
+          "nullable": false,
+          "type": "number"
+        },
+        {
+          "name": "amount_paid",
+          "nullable": false,
+          "type": "number"
+        },
+        {
+          "name": "department",
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "name": "owner",
+          "nullable": false,
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-08-24T00:00:00.000Z"
+}

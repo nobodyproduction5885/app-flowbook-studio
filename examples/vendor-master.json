@@ -1,0 +1,74 @@
+[
+  {
+    "vendor_id": "V-100",
+    "vendor_name": "Northstar Industrial",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-104",
+    "vendor_name": "Redwood Freight",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-111",
+    "vendor_name": "Apex Safety Supply",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-118",
+    "vendor_name": "Cedar Office Group",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-125",
+    "vendor_name": "Blue Mesa Software",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-132",
+    "vendor_name": "Summit Field Services",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-138",
+    "vendor_name": "Keystone Utilities",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-145",
+    "vendor_name": "Prairie Legal Partners",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-152",
+    "vendor_name": "Ironwood Equipment",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-159",
+    "vendor_name": "Clearwater Environmental",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-166",
+    "vendor_name": "Beacon Insurance",
+    "payment_terms": "Net 30",
+    "active": true
+  },
+  {
+    "vendor_id": "V-172",
+    "vendor_name": "Lone Pine Communications",
+    "payment_terms": "Net 30",
+    "active": true
+  }
+]

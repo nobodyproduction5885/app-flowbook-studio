@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#12333b" />
+  <title>Flowbook Studio</title>
+  <link rel="icon" href="./assets/flowbook-mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" aria-live="polite">
+    <div class="boot-screen">
+      <div class="boot-mark">F</div>
+      <div>
+        <strong>Flowbook Studio</strong>
+        <span>Opening analytical workspace…</span>
+      </div>
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="assertive"></div>
+  <input id="source-file-input" type="file" accept=".csv,.tsv,.txt,.dat,.json,.jsonl,.ndjson,.xlsx" hidden />
+  <input id="source-folder-input" type="file" accept=".csv,.tsv,.txt,.dat,.json,.jsonl,.ndjson,.xlsx" multiple webkitdirectory directory hidden />
+  <input id="project-file-input" type="file" accept=".flowbook.json,.json" hidden />
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./reliability-event-scope.js"></script>
+  <script type="module" src="./reliability-ui.js"></script>
+  <script type="module" src="./recovery-acceptance-ui.js"></script>
+</body>
+</html>

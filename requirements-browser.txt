@@ -1,0 +1,2 @@
+# Browser acceptance runner only. Keep pinned so generated evidence is reproducible.
+playwright==1.62.0
