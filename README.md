@@ -1,24 +1,35 @@
 # Flowbook Studio
 
-Build analytical workbooks with repeatable data transformations.
+**Application** · Source under review
 
-## Source overview
+Build analytical workbooks with repeatable data transformations and an optional DuckDB desktop backend.
 
-The workspace includes `src-tauri/`, `web/`, `tests/`, `examples/`.
+[Current scope](docs/STATUS.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Notices](THIRD_PARTY_NOTICES.md)
 
-See `package.json`, `src-tauri/Cargo.toml` for dependencies and toolchain settings.
+## Try a small example
 
-This source snapshot is under review. Some assets, datasets and local configuration may be absent. The checks below cover selected components. Full runtime behavior remains unverified.
+Start with [`examples/accounts-payable.flowbook.json`](examples/accounts-payable.flowbook.json).
 
-## Local data
+Inspect a workbook before importing the monthly batch. One fixture intentionally contains malformed JSON. Check how the browser reports that input before trying the optional desktop backend.
 
-Keep personal workspaces, browser profiles, credentials, backups and exports outside this checkout. Use fictional test inputs. Review changes in a separate copy before sharing. Ignore rules cannot protect tracked files.
+## Scope and data
 
+The browser application and optional DuckDB desktop build have separate dependencies. Use a sample workbook to check expected output before importing real data.
 
-## Source checks
+Use fictional inputs in a separate workspace. Keep credentials, personal data, exports and backups outside the checkout.
 
-- Check Rust with cargo check --locked --manifest-path src-tauri/Cargo.toml after preparing any desktop resources. This does not produce an installer.
+## Check the source
+
+Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the available checks. Start in a clean checkout at the repository root.
+
+```sh
+npm test
+```
+
+The optional desktop build uses Rust 1.88 or later and bundled DuckDB. Open only copies of existing databases until compatibility has been checked.
+
+These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
 ## License
 
-MIT. See the root license file for the applicable terms. Third-party material retains its own terms.
+[MIT](LICENSE) applies to the original project material. Third-party components retain their own terms.
