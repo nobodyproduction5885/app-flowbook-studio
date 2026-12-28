@@ -53,11 +53,11 @@ test('repository, package, and desktop metadata stay synchronized', async () => 
 
   assert.match(cargo, /^name = "app-flowbook-studio"$/m);
   assert.match(cargo, new RegExp(`^version = "${expectedVersion.replaceAll('.', '\\.')}"$`, 'm'));
-  assert.match(cargo, /^rust-version = "1\.85\.1"$/m);
+  assert.match(cargo, /^rust-version = "1\.88"$/m);
   assert.doesNotMatch(cargo, /^repository = /m);
-  assert.match(cargo, /tauri = \{ version = "=2\.11\.2"/);
-  assert.match(cargo, /tauri-plugin-dialog = "=2\.7\.2"/);
-  assert.match(cargo, /duckdb = \{ version = "=1\.10505\.0"/);
+  assert.match(cargo, /tauri = \{ version = "=2\.13\.1"/);
+  assert.match(cargo, /tauri-plugin-dialog = "=2\.9\.0"/);
+  assert.match(cargo, /duckdb = \{ version = "=1\.20001\.0"/);
 
   assert.match(readme, /cd app-flowbook-studio/);
   assert.match(readme, /app-flowbook-studio\//);
