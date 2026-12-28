@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile as writeOutput } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serializeDelimited } from '../web/core/csv.js';
@@ -9,6 +9,15 @@ import { sampleRows } from '../web/sample-data.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const examples = path.join(root, 'examples');
+async function writeFile(file, contents, encoding) {
+  if (!process.argv.includes('--missing-only')) return writeOutput(file, contents, encoding);
+  try {
+    await writeOutput(file, contents, { encoding, flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+}
+
 const columns = collectColumns(sampleRows);
 
 await writeFile(path.join(examples, 'ap-aging-v1.csv'), serializeDelimited(sampleRows, columns, { safeMode: true }), 'utf8');
@@ -54,3 +63,15 @@ await writeFile(path.join(batchDirectory, 'broken.json'), '{"broken": [\n', 'utf
 const project = await createSampleProject();
 await writeFile(path.join(examples, 'accounts-payable.flowbook.json'), serializeProject(project), 'utf8');
 console.log(`Generated examples. Removed invoice in v2: ${removedInvoice}`);
+
+const nativeColumns = ['record_id', 'category', 'amount', 'active', 'as_of_date', 'notes'];
+const nativeRows = Array.from({ length: 120 }, (_, index) => ({
+  record_id: 'R-' + String(index + 1).padStart(3, '0'),
+  category: ['Office', 'Supply', 'Travel'][index % 3],
+  amount: ((index + 1) * 1.25).toFixed(2),
+  active: index % 2 === 0 ? 'true' : 'false',
+  as_of_date: '2026-07-' + String(1 + (index % 28)).padStart(2, '0'),
+  notes: (index + 1) % 10 === 0 ? null : 'Sample ' + (index + 1),
+}));
+await writeFile(path.join(examples, 'native-csv-large.csv'),
+  serializeDelimited(nativeRows, nativeColumns, { safeMode: true }), 'utf8');

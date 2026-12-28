@@ -20,9 +20,10 @@ Use fictional inputs in a separate workspace. Keep credentials, personal data, e
 
 ## Check the source
 
-Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the available checks. Start in a clean checkout at the repository root.
+Use Node 24.18 or a compatible later 24.x release and npm. See [package scripts](package.json) for the available checks. From the parent of a clean app-flowbook-studio/ checkout, run the commands below. The test command creates missing sample files in the examples directory and preserves existing files.
 
 ```sh
+cd app-flowbook-studio
 npm test
 ```
 
