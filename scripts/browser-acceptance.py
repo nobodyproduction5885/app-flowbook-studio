@@ -156,7 +156,7 @@ def run() -> dict:
         executable_path = find_chromium_executable()
         launch_options = {
             "headless": True,
-            "args": ["--no-sandbox", "--disable-dev-shm-usage"],
+            "chromium_sandbox": True,
         }
         if executable_path:
             launch_options["executable_path"] = executable_path
@@ -268,6 +268,14 @@ def run() -> dict:
                 results["project_format_v2"] = exported_project.get("kind") == "flowbook-project" and exported_project.get("formatVersion") == 2 and "ui" not in exported_project and "active" not in exported_project
                 results["project_export_deterministic"] = project_path.read_bytes() == second_project_path.read_bytes()
 
+                expected_key = '["INV-24001"]'
+                expected_note = {"overlay_note": "Retain through refresh"}
+                table = exported_project["queries"][0]["table"]
+                results["exact_orphan"] = (
+                    table["orphans"] == {expected_key: expected_note}
+                    and expected_key not in table["overlays"]
+                )
+
             navigate(page, "settings")
             page.wait_for_selector('[data-action="create-backup"]')
             page.locator('[data-action="create-backup"]').click()
@@ -280,6 +288,24 @@ def run() -> dict:
             page.wait_for_selector(".modal-backdrop", state="detached")
             page.wait_for_timeout(350)
             results["recovery_restore"] = page.locator("text=Recovery point restored").count() > 0
+
+            navigate(page, "sources")
+            with page.expect_file_chooser() as original:
+                page.locator('[data-action="replace-source"]').first.click()
+            original.value.set_files(str(ROOT / "examples" / "ap-aging-v1.csv"))
+            page.locator('[data-modal-action="confirm-import"]').click()
+            page.wait_for_selector(".modal-backdrop", state="detached")
+            navigate(page, "exports")
+            with tempfile.TemporaryDirectory(prefix="flowbook-return-") as folder:
+                with page.expect_download() as download:
+                    page.locator('[data-action="export-project"]').first.click()
+                restored_path = Path(folder) / "restored.flowbook.json"
+                download.value.save_as(str(restored_path))
+                restored = json.loads(restored_path.read_text(encoding="utf-8"))["queries"][0]["table"]
+                results["exact_return"] = (
+                    restored["overlays"] == {expected_key: expected_note}
+                    and not restored["orphans"]
+                )
 
             page.set_viewport_size({"width": 1040, "height": 700})
             navigate(page, "home")
