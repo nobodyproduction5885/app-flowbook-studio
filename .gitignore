@@ -56,3 +56,12 @@ private-data/
 .user-data/
 *.sqlite-wal
 *.sqlite-shm
+
+# Synthetic outputs created by the missing-only example generator
+/examples/ap-aging-v1.csv
+/examples/ap-aging-v2.csv
+/examples/ap-aging-sample.xlsx
+/examples/native-csv-large.csv
+/examples/monthly-batch/2026-07.csv
+/examples/monthly-batch/2026-08.csv
+/examples/monthly-batch/README.md

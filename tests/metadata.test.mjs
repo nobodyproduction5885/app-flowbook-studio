@@ -80,6 +80,9 @@ test('verification and browser acceptance remain Windows-safe and fail closed', 
   assert.match(verifyScript, /spawnSync\(command, args, \{ cwd: root, stdio: 'inherit', shell: false \}\)/);
   assert.doesNotMatch(verifyScript, /shell:\s*process\.platform/);
   assert.match(verifyScript, /expectedInvalidJsonFixtures/);
+  assert.ok(verifyScript.includes("'scripts/generate-examples.mjs', '--missing-only'"));
+  assert.ok(validationScript.includes("'@{upstream}'"));
+  assert.ok(validationScript.includes('git diff --cached'));
   assert.match(verifyScript, /monthly-batch.*broken\.json/s);
 
   assert.match(browserAcceptance, /def close_active_modal\(page: Page\)/);

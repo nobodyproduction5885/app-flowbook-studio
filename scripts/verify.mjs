@@ -41,6 +41,13 @@ function run(command, args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+// Tests and the desktop build share the same generated fictional fixtures.
+// Never repair a missing tracked fixture or silently replace user examples.
+for (const fixture of [...expectedInvalidJsonFixtures, 'examples/accounts-payable.flowbook.json', 'examples/vendor-master.json']) {
+  if (!(await stat(path.join(root, fixture))).isFile()) throw new Error('Required fixture missing: ' + fixture);
+}
+run(process.execPath, ['scripts/generate-examples.mjs', '--missing-only']);
+
 const allFiles = await walk(root);
 const scriptFiles = allFiles.filter((file) =>
   (file.includes(`${path.sep}web${path.sep}`) || file.includes(`${path.sep}scripts${path.sep}`))

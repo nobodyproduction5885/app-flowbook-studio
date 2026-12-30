@@ -4,7 +4,7 @@ param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string]$ExpectedHead,
 
-    [string]$RemoteRef = 'origin/agent/reliability-native-convergence',
+    [string]$RemoteRef = '@{upstream}',
 
     [switch]$ResetGeneratedEvidence
 )
@@ -17,6 +17,8 @@ Set-Location $Root
 
 function Get-RepositoryChanges {
     $Tracked = @(git diff --name-only --)
+    $Staged = @(git diff --cached --name-only --)
+    if ($Staged.Count) { throw 'Staged changes must be reviewed before validation.' }
     $Untracked = @(git ls-files --others --exclude-standard)
     $Combined = @($Tracked) + @($Untracked)
     return @($Combined | Where-Object { $_ } | Sort-Object -Unique)
