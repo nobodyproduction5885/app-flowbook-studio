@@ -296,6 +296,20 @@ struct PreparedDurableSnapshot {
     columns: Vec<DurableColumnDescriptor>,
 }
 
+#[cfg(all(test, windows, feature = "custom-protocol"))]
+impl NativeDurableCatalogState {
+    pub(crate) fn disposable(root: PathBuf) -> Self {
+        fs::create_dir(&root).expect("require a new catalog");
+        let mut registry = NativeDurableCatalogRegistry::default();
+        registry
+            .initialize_root(root)
+            .expect("initialize disposable catalog");
+        Self {
+            registry: Mutex::new(registry),
+        }
+    }
+}
+
 mod bindings;
 mod commands;
 mod flow;

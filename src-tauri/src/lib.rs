@@ -144,11 +144,17 @@ fn native_engine_info() -> Result<NativeEngineInfo, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    desktop_builder(NativeDurableCatalogState::default())
+        .run(tauri::generate_context!())
+        .expect("error while running Flowbook Studio");
+}
+
+fn desktop_builder(catalog: NativeDurableCatalogState) -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default()
         .manage(NativeExecutionState::default())
         .manage(NativeCsvSourceState::default())
         .manage(NativeSnapshotArtifactState::default())
-        .manage(NativeDurableCatalogState::default())
+        .manage(catalog)
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             native_engine_info,
@@ -173,9 +179,10 @@ pub fn run() {
             clear_durable_native_snapshot_cache,
             durable_native_catalog_status,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Flowbook Studio");
 }
+
+#[cfg(all(test, windows, feature = "custom-protocol"))]
+mod bridge_test;
 
 #[cfg(test)]
 mod tests {

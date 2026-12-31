@@ -8,7 +8,7 @@ The browser application and optional DuckDB desktop build have separate dependen
 
 Start with the [source instructions](../README.md) and the [example or implementation](../examples/accounts-payable.flowbook.json). Compare the observed result with the expected behavior before relying on it.
 
-Use Rust 1.99 for the locked desktop build with bundled DuckDB. Rust 1.88 is the crate language floor only. Open only copies of existing databases until compatibility has been checked.
+The Windows build script checks for stable Rust and Cargo 1.97.1 or newer, based on the tested source toolchain. Rust 1.88 is the crate language floor only. The optional WebView2 check runs separately from the default source suite. Open only copies of existing databases until compatibility has been checked.
 
 Run `python scripts/check-public-source.py` with Python 3.10 or later for an offline link and inventory check. It does not install dependencies, start a service or validate application behavior.
 

@@ -1,8 +1,9 @@
-"""Flowbook Windows source qualification. No installer, app launch or real user data."""
+"""Windows source checks and optional isolated WebView2 acceptance."""
 import argparse
 import ctypes
 from ctypes import wintypes as win
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -73,7 +74,17 @@ def test_count(log):
     return sum(counts)
 
 
-def qualify(revision, evidence, jobs):
+def bridge_version(log):
+    output = log.read_bytes()
+    versions = re.findall(rb"^FLOWBOOK_WEBVIEW2_PASS (\d+(?:\.\d+){1,3})\r?$", output, re.M)
+    summaries = re.findall(rb"^test result:.*", output, re.M)
+    if len(versions) != 1 or len(summaries) != 1 or not summaries[0].startswith(
+            b"test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;"):
+        raise ValueError("Missing or incomplete WebView2 round trip")
+    return versions[0].decode("ascii")
+
+
+def qualify(revision, evidence, jobs, webview2=False):
     assert_source(revision)
     run = evidence.resolve()
     if run.is_relative_to(ROOT):
@@ -98,6 +109,10 @@ def qualify(revision, evidence, jobs):
         ("check", ["cargo", "check", *locked]),
         ("test", ["cargo", "test", *locked]),
     ]
+    if webview2:
+        stages.append(("webview2", ["cargo", "test", *locked, "--lib", "--features",
+                                   "custom-protocol", "--", "--ignored", "--exact",
+                                   "bridge_test::webview2_round_trip", "--nocapture"]))
     step = None
     try:
         for name, command in stages:
@@ -107,8 +122,16 @@ def qualify(revision, evidence, jobs):
             print("Flowbook", name, flush=True)
             started = time.monotonic()
             out = run / (name + ".stdout")
+            environment = None
+            if name == "webview2":
+                assert_source(revision)
+                root = run / "bridge"
+                environment = {k: v for k, v in os.environ.items()
+                               if not k.upper().startswith(("WEBVIEW2_", "TAURI_"))}
+                environment["FLOWBOOK_BRIDGE_ROOT"] = str(root)
+                environment["WEBVIEW2_USER_DATA_FOLDER"] = str(root / "profile")
             with out.open("xb") as stdout, (run / (name + ".stderr")).open("xb") as stderr:
-                result = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                result = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env=environment,
                                         stdout=stdout, stderr=stderr, timeout=max(0, deadline - started))
             step.update(seconds=round(time.monotonic() - started, 2), exit_code=result.returncode)
             result.check_returncode()
@@ -116,6 +139,9 @@ def qualify(revision, evidence, jobs):
                 step["version"] = out.read_text(encoding="utf-8").strip()
             if name == "test":
                 step["passed"] = test_count(out)
+            if name == "webview2":
+                step["edge_user_agent_version"] = bridge_version(out)
+                step["passed"] = 1
             step["status"] = "PASS"
             record()
         assert_source(revision)
@@ -128,7 +154,10 @@ def qualify(revision, evidence, jobs):
         raise
     finally:
         record()
-    print("PASS | Windows Rust source checks |", step["passed"], "tests", flush=True)
+    print("PASS | Windows Rust source checks |", next(s["passed"] for s in report["stages"]
+          if s["name"] == "test"), "tests", flush=True)
+    if webview2:
+        print("PASS | WebView2 bridge | Edge UA", step["edge_user_agent_version"], flush=True)
 
 
 if __name__ == "__main__":
@@ -136,8 +165,9 @@ if __name__ == "__main__":
     parser.add_argument("--head", required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=(1, 2, 3), default=2)
+    parser.add_argument("--webview2", action="store_true", help="also run the isolated desktop bridge")
     options = parser.parse_args()
     if sys.platform != "win32":
         parser.error("Requires Windows")
     contain_build()
-    qualify(options.head, options.evidence, options.jobs)
+    qualify(options.head, options.evidence, options.jobs, options.webview2)

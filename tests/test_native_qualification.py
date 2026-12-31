@@ -1,5 +1,6 @@
 """Exercise the native qualification contract without building or starting the application."""
 import runpy
+import os
 import subprocess
 import tempfile
 import unittest
@@ -21,7 +22,7 @@ class NativeChecks(unittest.TestCase):
         self.out = Path(temp.name) / "run"
         self.calls = []
 
-    def exercise(self, failure=None, summaries=SUMMARY * TARGETS):
+    def exercise(self, failure=None, summaries=SUMMARY * TARGETS, bridge=None):
         def simulate(command, **kw):
             self.calls.append(command)
             if command[1] == "check" and failure:
@@ -29,13 +30,16 @@ class NativeChecks(unittest.TestCase):
                 if failure == "timeout":
                     raise subprocess.TimeoutExpired(command, 7200)
                 return subprocess.CompletedProcess(command, 101)
-            if command[1] == "test":
+            if "--ignored" in command:
+                self.bridge_env = kw["env"]
+                kw["stdout"].write(bridge)
+            elif command[1] == "test":
                 kw["stdout"].write(summaries)
             return subprocess.CompletedProcess(command, 0)
 
         with patch.dict(gate["qualify"].__globals__, assert_source=lambda _: None), \
                 patch.object(subprocess, "run", side_effect=simulate):
-            gate["qualify"](SHA, self.out, 2)
+            gate["qualify"](SHA, self.out, 2, webview2=bridge is not None)
 
     def receipt(self):
         return json.loads((self.out / "result.json").read_text(encoding="utf-8"))
@@ -48,6 +52,28 @@ class NativeChecks(unittest.TestCase):
             self.assertTrue({"--locked", "--offline"}.issubset(command))
         with self.assertRaises(FileExistsError):
             self.exercise()
+
+    def test_bridge_is_opt_in_and_has_private_data(self):
+        with patch.dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="unwanted",
+                        WEBVIEW2_USER_DATA_FOLDER="shared", TAURI_CONFIG="override"):
+            self.exercise(bridge=b"FLOWBOOK_WEBVIEW2_PASS 151.0.0.0\n" + SUMMARY)
+        self.assertNotIn("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", self.bridge_env)
+        self.assertNotIn("TAURI_CONFIG", self.bridge_env)
+        root = self.out.resolve() / "bridge"
+        self.assertEqual(self.bridge_env["FLOWBOOK_BRIDGE_ROOT"], str(root))
+        self.assertEqual(self.bridge_env["WEBVIEW2_USER_DATA_FOLDER"], str(root / "profile"))
+        self.assertEqual(self.receipt()["stages"][-1]["edge_user_agent_version"], "151.0.0.0")
+        self.assertIn("bridge_test::webview2_round_trip", self.calls[-1])
+
+    def test_zero_bridge_tests_is_incomplete(self):
+        with self.assertRaises(ValueError):
+            self.exercise(bridge=b"FLOWBOOK_WEBVIEW2_PASS 151.0\n" + SUMMARY.replace(b"1 passed", b"0 passed"))
+        self.assertEqual(self.receipt()["status"], "INCOMPLETE")
+
+    def test_bridge_requires_runtime_marker(self):
+        with self.assertRaises(ValueError):
+            self.exercise(bridge=SUMMARY)
+        self.assertEqual(self.receipt()["stages"][-1]["status"], "INCOMPLETE")
 
     def test_timeout_preserves_log_and_stops_before_tests(self):
         with self.assertRaises(subprocess.TimeoutExpired):
