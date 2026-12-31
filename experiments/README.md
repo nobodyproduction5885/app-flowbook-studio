@@ -12,4 +12,13 @@ Staged generations and their chunks are retained for the lifetime of this dispos
 
 ## Decimal choices
 
-Run `node --test tests/decimal-experiment.test.mjs`. String inputs, a 38-digit experimental bound and an explicit output precision, scale and rounding choice keep the comparison reproducible. Percentage means left multiplied by right divided by 100. The tests compare tie handling and expose residual cents. No policy for allocating those cents is selected. The experiment does not parse locale formats, convert workbook fields or establish parity with DuckDB or spreadsheet applications.
+Run `node --test tests/decimal-experiment.test.mjs`. Arithmetic uses decimal strings and an explicit output precision, scale and rounding choice. A fraction can use all 38 digits after the decimal point. Percentage means left multiplied by right divided by 100.
+
+The allocation comparison requires a total that fits the requested precision and scale exactly. Each entry needs a unique nonblank string key and a nonnegative decimal string weight. At least one weight must be positive.
+
+- `exact` rejects an indivisible split.
+- `largest-remainder` works on the absolute total in the smallest requested units. It assigns remaining units to the largest fractional shares first. Ties use ascending UTF-16 key order. Credits reverse the sign of every share.
+
+For example, dividing 10.00 equally among C, A and B at scale 2 gives C 3.33, A 3.34 and B 3.33 with the second method. The output follows input order and marks A with `adjusted: true` even if the rows are reordered. Neither method is a workbook default. The experiment does not parse locale formats, convert workbook fields or establish parity with DuckDB or spreadsheet applications.
+
+Run `python -I tests/test_decimal_allocation.py` with Python 3.10+ and Node to compare both methods against Python fractions for 2,000 deterministic cases. The comparison uses synthetic ASCII keys, five scales, positive and negative totals, and reversed row orders.
