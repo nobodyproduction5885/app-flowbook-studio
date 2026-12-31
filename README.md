@@ -32,6 +32,20 @@ Use Rust 1.99 for the optional desktop build with bundled DuckDB. The locked dep
 
 These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
+## Windows native source checks
+
+Use a clean checkout with Python 3.10+, Git, Rust, rustfmt, MSVC and the Windows SDK. Run the following from the repository root. The first command downloads the locked crates for Windows if needed. The remaining commands run offline.
+
+```powershell
+cargo fetch --locked --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+python -I tests/test_native_qualification.py
+python -I scripts/qualify-native.py --head (git rev-parse HEAD) --evidence "../flowbook-native-$([guid]::NewGuid())"
+```
+
+The [native check](scripts/qualify-native.py) runs rustfmt, locked Cargo check and locked Cargo tests. Start it directly from a fresh process after source inspection. Compiling bundled DuckDB can take much longer than ten minutes. The check has a two-hour total deadline and uses two build workers by default. Use `--jobs 1` to reduce resource use. A private Windows job closes the process tree on exit. If job assignment fails the build cannot start.
+
+Keep the new evidence folder private. It contains per-stage output, errors, and a result file with the revision, commands, versions and durations. Only a final PASS counts. A RUNNING record after interruption is inconclusive. Inspect any live build before retrying in a fresh evidence directory. These checks do not launch WebView2 or produce installers.
+
 ## License
 
 [MIT](LICENSE) applies to the original project material. Third-party components retain their own terms.
