@@ -178,6 +178,7 @@ struct RegisteredSnapshotArtifact {
     file_name: String,
     directory_path: PathBuf,
     parquet_path: PathBuf,
+    #[cfg(test)]
     manifest_path: PathBuf,
     parquet_bytes: u64,
     manifest_bytes: usize,
@@ -314,6 +315,7 @@ impl NativeSnapshotArtifactRegistry {
             file_name,
             directory_path: final_directory.clone(),
             parquet_path: final_directory.join(PARQUET_FILE_NAME),
+            #[cfg(test)]
             manifest_path: final_directory.join(MANIFEST_FILE_NAME),
             parquet_bytes: prepared.parquet_bytes,
             manifest_bytes: prepared.manifest_bytes,
@@ -661,7 +663,7 @@ impl NativeSnapshotArtifactRegistry {
 
     fn connection(&mut self) -> NativeSnapshotResult<&mut Connection> {
         if self.connection.is_none() {
-            self.connection = Some(Connection::open_in_memory().map_err(|_| {
+            self.connection = Some(crate::offline_database::open().map_err(|_| {
                 NativeSnapshotArtifactError::new(
                     "native_snapshot_connection_failed",
                     "Unable to initialize the native snapshot artifact registry.",

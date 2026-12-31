@@ -422,7 +422,7 @@ impl NativeDurableCatalogRegistry {
 
     pub(super) fn connection(&mut self) -> DurableResult<&mut Connection> {
         if self.connection.is_none() {
-            self.connection = Some(Connection::open_in_memory().map_err(|_| {
+            self.connection = Some(crate::offline_database::open().map_err(|_| {
                 DurableCatalogError::new(
                     "durable_catalog_connection_failed",
                     "Unable to initialize the durable snapshot catalog engine.",

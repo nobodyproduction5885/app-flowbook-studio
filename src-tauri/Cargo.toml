@@ -7,6 +7,9 @@ edition = "2021"
 rust-version = "1.88"
 license = "MIT"
 
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
 [lib]
 name = "flowbook_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
@@ -19,4 +22,4 @@ tauri = { version = "=2.13.1", features = [] }
 tauri-plugin-dialog = "=2.9.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-duckdb = { version = "=1.20001.0", features = ["bundled"] }
+duckdb = { version = "=1.20001.0", features = ["bundled", "json", "parquet"] }

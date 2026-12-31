@@ -2,8 +2,8 @@ mod native_durable_catalog;
 mod native_execution_registry;
 mod native_snapshot_artifacts;
 mod native_source_scan;
+mod offline_database;
 
-use duckdb::Connection;
 use native_durable_catalog::{
     bind_durable_native_csv_source, clear_durable_native_snapshot_cache,
     durable_native_catalog_status, execute_durable_native_flow_plan, query_durable_native_snapshot,
@@ -123,10 +123,11 @@ fn native_execution_limits() -> NativeExecutionLimits {
 
 #[tauri::command]
 fn native_engine_info() -> Result<NativeEngineInfo, String> {
-    let connection = Connection::open_in_memory().map_err(|error| error.to_string())?;
+    let connection = crate::offline_database::open()
+        .map_err(|_| "Unable to initialize the native engine.".to_string())?;
     let version: String = connection
         .query_row("select version()", [], |row| row.get(0))
-        .map_err(|error| error.to_string())?;
+        .map_err(|_| "Unable to read the native engine version.".to_string())?;
 
     Ok(NativeEngineInfo {
         application: "Flowbook Studio",
@@ -143,11 +144,17 @@ fn native_engine_info() -> Result<NativeEngineInfo, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    desktop_builder(NativeDurableCatalogState::default())
+        .run(tauri::generate_context!())
+        .expect("error while running Flowbook Studio");
+}
+
+fn desktop_builder(catalog: NativeDurableCatalogState) -> tauri::Builder<tauri::Wry> {
     tauri::Builder::default()
         .manage(NativeExecutionState::default())
         .manage(NativeCsvSourceState::default())
         .manage(NativeSnapshotArtifactState::default())
-        .manage(NativeDurableCatalogState::default())
+        .manage(catalog)
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             native_engine_info,
@@ -172,13 +179,35 @@ pub fn run() {
             clear_durable_native_snapshot_cache,
             durable_native_catalog_status,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Flowbook Studio");
 }
+
+#[cfg(all(test, windows, feature = "custom-protocol"))]
+mod bridge_test;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_features_work_without_extension_installation() {
+        let db = crate::offline_database::open().expect("offline connection");
+        let enabled: bool = db
+            .query_row(
+                "SELECT current_setting('autoinstall_known_extensions')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("extension setting");
+        assert!(!enabled);
+        let built_in: i64 = db
+            .query_row(
+                "SELECT count(*) FROM duckdb_extensions() WHERE extension_name IN ('json','parquet') AND install_mode = 'STATICALLY_LINKED'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("linked extension inventory");
+        assert_eq!(built_in, 2);
+    }
 
     #[test]
     fn capability_probe_is_versioned_and_bounded() {

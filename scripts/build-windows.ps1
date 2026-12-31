@@ -1,3 +1,5 @@
+param([switch]$CheckToolchainOnly)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $Root = Split-Path -Parent $PSScriptRoot
@@ -11,9 +13,12 @@ if (-not (Get-Command rustc -ErrorAction SilentlyContinue)) { throw 'rustc is re
 $NodeVersionText = (node --version).TrimStart('v')
 if ([version]$NodeVersionText -lt [version]'22.0.0') { throw "Node.js 22 or newer is required; found $NodeVersionText." }
 
-$RustVersionText = (rustc --version)
-if ($RustVersionText -notmatch 'rustc\s+(\d+\.\d+\.\d+)') { throw "Could not parse rustc version: $RustVersionText" }
-if ([version]$Matches[1] -lt [version]'1.85.1') { throw "Rust 1.85.1 or newer is required; found $($Matches[1])." }
+foreach ($Tool in 'rustc', 'cargo') {
+  $VersionText = & $Tool --version
+  if ($VersionText -notmatch "^$Tool\s+(\d+\.\d+\.\d+)(?:\s|$)" -or [version]$Matches[1] -lt [version]'1.97.1') {
+    throw "The Windows build requires stable $Tool 1.97.1 or newer. Found $VersionText."
+  }
+}
 
 if (Get-Command rustup -ErrorAction SilentlyContinue) {
   $InstalledTargets = rustup target list --installed
@@ -22,15 +27,14 @@ if (Get-Command rustup -ErrorAction SilentlyContinue) {
   }
 }
 
+$LockFile = Join-Path $Root 'src-tauri/Cargo.lock'
+if (-not (Test-Path -LiteralPath $LockFile -PathType Leaf)) {
+  throw 'Restore the committed src-tauri/Cargo.lock before building.'
+}
+if ($CheckToolchainOnly) { return }
+
 node scripts/verify.mjs
 cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-
-$LockFile = Join-Path $Root 'src-tauri/Cargo.lock'
-if (-not (Test-Path $LockFile)) {
-  Write-Warning 'src-tauri/Cargo.lock is missing; generating it before native validation.'
-  cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
-}
-
 cargo check --locked --manifest-path src-tauri/Cargo.toml
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 npx --yes @tauri-apps/cli@2.11.2 build

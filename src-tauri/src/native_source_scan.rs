@@ -517,7 +517,7 @@ impl NativeCsvSourceRegistry {
 
     fn connection(&mut self) -> NativeSourceResult<&mut Connection> {
         if self.connection.is_none() {
-            self.connection = Some(Connection::open_in_memory().map_err(|_| {
+            self.connection = Some(crate::offline_database::open().map_err(|_| {
                 NativeSourceScanError::new(
                     "native_source_connection_failed",
                     "Unable to initialize the native CSV source registry.",

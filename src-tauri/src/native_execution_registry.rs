@@ -213,10 +213,10 @@ impl NativeExecutionRegistry {
         let previous = self.tables.get(&prepared.table_id).cloned();
         let physical_name = self.allocate_physical_name();
         let connection = self.connection()?;
-        let transaction = connection.transaction().map_err(|error| {
+        let transaction = connection.transaction().map_err(|_| {
             NativeExecutionError::new(
                 "native_transaction_failed",
-                format!("Unable to start native registration: {error}"),
+                "Unable to start native registration.",
             )
         })?;
 
@@ -227,10 +227,10 @@ impl NativeExecutionRegistry {
                  _flowbook_row_json VARCHAR NOT NULL\
                  )"
             ))
-            .map_err(|error| {
+            .map_err(|_| {
                 NativeExecutionError::new(
                     "native_table_create_failed",
-                    format!("Unable to create the native execution table: {error}"),
+                    "Unable to create the native execution table.",
                 )
             })?;
 
@@ -240,20 +240,20 @@ impl NativeExecutionRegistry {
                     "INSERT INTO {physical_name} \
                      (_flowbook_order, _flowbook_row_json) VALUES (?, ?)"
                 ))
-                .map_err(|error| {
+                .map_err(|_| {
                     NativeExecutionError::new(
                         "native_insert_prepare_failed",
-                        format!("Unable to prepare native registration: {error}"),
+                        "Unable to prepare native registration.",
                     )
                 })?;
 
             for (index, row_json) in prepared.row_json.iter().enumerate() {
                 statement
                     .execute(params![index as i64, row_json])
-                    .map_err(|error| {
+                    .map_err(|_| {
                         NativeExecutionError::new(
                             "native_row_insert_failed",
-                            format!("Unable to register row {}: {error}", index + 1),
+                            format!("Unable to register row {}.", index + 1),
                         )
                     })?;
             }
@@ -262,18 +262,18 @@ impl NativeExecutionRegistry {
         if let Some(existing) = &previous {
             transaction
                 .execute_batch(&format!("DROP TABLE {}", existing.physical_name))
-                .map_err(|error| {
+                .map_err(|_| {
                     NativeExecutionError::new(
                         "native_replacement_cleanup_failed",
-                        format!("Unable to replace the prior native table: {error}"),
+                        "Unable to replace the prior native table.",
                     )
                 })?;
         }
 
-        transaction.commit().map_err(|error| {
+        transaction.commit().map_err(|_| {
             NativeExecutionError::new(
                 "native_registration_commit_failed",
-                format!("Unable to commit native registration: {error}"),
+                "Unable to commit native registration.",
             )
         })?;
 
@@ -405,10 +405,10 @@ impl NativeExecutionRegistry {
         );
         let total_rows: i64 = connection
             .query_row(&count_sql, params![needle], |row| row.get(0))
-            .map_err(|error| {
+            .map_err(|_| {
                 NativeExecutionError::new(
                     "native_count_failed",
-                    format!("Unable to count the native page result: {error}"),
+                    "Unable to count the native page result.",
                 )
             })?;
 
@@ -420,35 +420,35 @@ impl NativeExecutionRegistry {
              LIMIT {} OFFSET {}",
             registered.physical_name, request.limit, request.offset
         );
-        let mut statement = connection.prepare(&page_sql).map_err(|error| {
+        let mut statement = connection.prepare(&page_sql).map_err(|_| {
             NativeExecutionError::new(
                 "native_page_prepare_failed",
-                format!("Unable to prepare the native page query: {error}"),
+                "Unable to prepare the native page query.",
             )
         })?;
         let mapped = statement
             .query_map(params![request.search.trim().to_lowercase()], |row| {
                 row.get::<_, String>(0)
             })
-            .map_err(|error| {
+            .map_err(|_| {
                 NativeExecutionError::new(
                     "native_page_query_failed",
-                    format!("Unable to execute the native page query: {error}"),
+                    "Unable to execute the native page query.",
                 )
             })?;
 
         let mut rows = Vec::new();
         for item in mapped {
-            let row_json = item.map_err(|error| {
+            let row_json = item.map_err(|_| {
                 NativeExecutionError::new(
                     "native_page_read_failed",
-                    format!("Unable to read a native page row: {error}"),
+                    "Unable to read a native page row.",
                 )
             })?;
-            let values = serde_json::from_str::<Vec<JsonValue>>(&row_json).map_err(|error| {
+            let values = serde_json::from_str::<Vec<JsonValue>>(&row_json).map_err(|_| {
                 NativeExecutionError::new(
                     "native_page_decode_failed",
-                    format!("Unable to decode a registered native row: {error}"),
+                    "Unable to decode a registered native row.",
                 )
             })?;
             if values.len() != registered.columns.len() {
@@ -498,10 +498,10 @@ impl NativeExecutionRegistry {
 
         self.connection()?
             .execute_batch(&format!("DROP TABLE {}", registered.physical_name))
-            .map_err(|error| {
+            .map_err(|_| {
                 NativeExecutionError::new(
                     "native_release_failed",
-                    format!("Unable to release the native table: {error}"),
+                    "Unable to release the native table.",
                 )
             })?;
         self.tables.remove(&request.table_id);
@@ -536,10 +536,10 @@ impl NativeExecutionRegistry {
 
     fn connection(&mut self) -> NativeResult<&mut Connection> {
         if self.connection.is_none() {
-            self.connection = Some(Connection::open_in_memory().map_err(|error| {
+            self.connection = Some(crate::offline_database::open().map_err(|_| {
                 NativeExecutionError::new(
                     "native_connection_failed",
-                    format!("Unable to initialize the native execution registry: {error}"),
+                    "Unable to initialize the native execution registry.",
                 )
             })?);
         }
@@ -673,10 +673,10 @@ fn prepare_registration(request: RegisterNativeTableRequest) -> NativeResult<Pre
                 column_index,
             )?;
         }
-        let encoded = serde_json::to_string(row).map_err(|error| {
+        let encoded = serde_json::to_string(row).map_err(|_| {
             NativeExecutionError::new(
                 "native_row_encode_failed",
-                format!("Unable to encode row {}: {error}", row_index + 1),
+                format!("Unable to encode row {}.", row_index + 1),
             )
         })?;
         payload_bytes = payload_bytes.checked_add(encoded.len()).ok_or_else(|| {
