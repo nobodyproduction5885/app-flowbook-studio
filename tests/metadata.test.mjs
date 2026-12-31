@@ -59,6 +59,9 @@ test('repository, package, and desktop metadata stay synchronized', async () => 
   assert.match(cargo, /tauri-plugin-dialog = "=2\.9\.0"/);
   assert.match(cargo, /duckdb = \{ version = "=1\.20001\.0"/);
 
+  const duckdb = cargo.split('\n').find(line => line.startsWith('duckdb = '));
+  for (const feature of ['bundled', 'json', 'parquet']) assert.ok(duckdb.includes(JSON.stringify(feature)));
+
   assert.match(readme, /cd app-flowbook-studio/);
   assert.match(readme, /app-flowbook-studio\//);
   assert.match(index, /src="\.\/app\.js"/);

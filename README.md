@@ -28,7 +28,7 @@ npm test
 node scripts/verify.mjs
 ```
 
-Use Rust 1.99 for the optional desktop build with bundled DuckDB. The locked dependencies require newer tools than the crate’s language minimum. Open only copies of existing databases until compatibility has been checked.
+Use Rust 1.99 for the optional desktop build with bundled DuckDB, JSON and Parquet. Native connections disable automatic extension installation. The locked dependencies require newer tools than the crate’s language minimum. Open only copies of existing databases until compatibility has been checked.
 
 These checks cover selected components. See [validation boundaries](docs/STATUS.md) before using the results to assess a release.
 
